@@ -80,8 +80,8 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 | Mode | Detection | Action |
 |---|---|---|
 | **File/folder** | Local path | If outside `raw/`: copy to appropriate `raw/` subdir first. If folder: scan via `scripts/scan.sh` (fallback: Glob). Process each file. |
-| **URL** | Starts with `http` | Fetch article content via WebFetch or available web search tools (Exa, Tavily, etc.). Save to `raw/articles/YYYY-MM-DD-title.md`. |
-| **YouTube** | `youtube.com` / `youtu.be` URL | Extract transcript via `yt-dlp --write-auto-sub --skip-download` or any available transcript tool. Save to `raw/youtube/YYYY-MM-DD-title-transcript.md`. |
+| **YouTube** | `youtube.com` / `youtu.be` URL — **check this before the generic URL rule** | Extract transcript via `yt-dlp --write-auto-sub --skip-download` or any available transcript tool. Save to `raw/youtube/YYYY-MM-DD-title-transcript.md`. |
+| **URL** | Starts with `http` and is **not** a YouTube URL | Fetch article content via WebFetch or available web search tools (Exa, Tavily, etc.). Save to `raw/articles/YYYY-MM-DD-title.md`. |
 | **Unprocessed** | "process new files", "обработай новые" | Run `scripts/unprocessed.sh <kb-dir>` to find files in `raw/` not yet in `wiki/log.md`. Process only those. |
 
 ### Per-Source Processing

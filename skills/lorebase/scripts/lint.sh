@@ -372,6 +372,14 @@ if command -v python3 >/dev/null 2>&1; then
       BAD_JSON+=("  ${jf#"$KB_ROOT"/}")
     fi
   done < <(find "$WIKI_DIR/data" -type f -name '*.json' -print0 2>/dev/null || true)
+else
+  # No python3: can't validate. Warn (don't silently pass) if data JSON exists,
+  # so a broken companion file isn't mistaken for a clean bill of health.
+  if [ -n "$(find "$WIKI_DIR/data" -type f -name '*.json' 2>/dev/null | head -1)" ]; then
+    echo "[WARN] python3 not available — companion JSON validation skipped"
+    echo ""
+    WARNINGS=$((WARNINGS + 1))
+  fi
 fi
 
 if [ ${#BAD_JSON[@]} -gt 0 ]; then
