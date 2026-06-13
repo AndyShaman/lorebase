@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test suite for wiki-base scripts (lint.sh / verify.sh / scan.sh / unprocessed.sh).
+# Test suite for Lorebase scripts (init / route / scan / unprocessed / lint / verify).
 # Portable: resolves the scripts relative to this file, so it works after the
 # skill is cloned anywhere. Run: bash tests/run.sh
 set -u

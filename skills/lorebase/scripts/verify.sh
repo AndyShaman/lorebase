@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# verify.sh — Verify wiki-base operation results
+# verify.sh — Verify Lorebase operation results
 # Usage: verify.sh <kb-directory> [page1.md page2.md ...]
 #
 # Run after Init or Ingest to catch LLM errors:
