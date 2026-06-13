@@ -63,6 +63,12 @@ Then, in any project where you want a knowledge base:
 create a knowledge base about <your domains>
 ```
 
+## Requirements
+
+Lorebase runs anywhere Claude Code runs — the skill logic is executed by Claude, so it's platform-independent.
+
+The bundled helper scripts (`route` / `scan` / `unprocessed` / `lint` / `verify` / `init`) are POSIX bash and assume `find`, `sed`, `grep`, `sort`, and optionally `python3` (for JSON validation). They run on **macOS and Linux** out of the box. On **Windows** they need a Unix-like shell — **Git Bash** (which Claude Code already uses for its shell on Windows) or **WSL** — and POSIX-style paths (`/c/Users/...` or `/mnt/c/...`, not `C:\Users\...`). Without one, the scripts don't run, but the skill still works: SKILL.md instructs Claude to perform the same checks manually whenever a script is unavailable.
+
 ## What's inside
 
 ```
@@ -72,6 +78,7 @@ skills/lorebase/
 │  ├─ claude-md-template.md      the CLAUDE.md written into each new KB
 │  └─ page-templates.md          frontmatter templates per page type
 ├─ scripts/                      deterministic helpers (bash, macOS + Linux)
+│  ├─ init.sh                    scaffold the KB directory structure
 │  ├─ route.sh                   route a source file by extension
 │  ├─ scan.sh                    scan a folder for ingestable files
 │  ├─ unprocessed.sh             find raw sources not yet in the log
