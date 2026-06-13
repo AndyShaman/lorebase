@@ -138,6 +138,8 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 | `sources` | list of `[[raw/...]]` refs |
 | `tags` | list of tags |
 
+> The `type` values above are a **starter vocabulary, not a closed set** — reuse an existing type (this list, or one already used elsewhere in this KB — grep `type:` in `wiki/` first) before inventing one; if nothing fits, just use a new free-form `type`. Scripts check that `type` exists, never its value.
+
 ### File Naming
 
 | Location | Pattern |

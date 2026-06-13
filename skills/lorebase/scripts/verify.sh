@@ -89,7 +89,7 @@ if [ ${#PAGES_TO_CHECK[@]} -eq 0 ]; then
   echo "[Structure]"
   for dir in raw wiki outputs \
              raw/articles raw/papers raw/notes raw/youtube raw/images \
-             wiki/_templates; do
+             wiki/_templates wiki/data; do
     if [ -d "$KB_DIR/$dir" ]; then pass "$dir/ exists"; else fail "$dir/ missing"; fi
   done
   if [ -f "$KB_DIR/CLAUDE.md" ]; then pass "CLAUDE.md exists"; else fail "CLAUDE.md missing"; fi
@@ -122,7 +122,7 @@ echo "[Structure]"
 
 for dir in raw wiki outputs \
            raw/articles raw/papers raw/notes raw/youtube raw/images \
-           wiki/_templates; do
+           wiki/_templates wiki/data; do
   if [ -d "$KB_DIR/$dir" ]; then
     pass "$dir/ exists"
   else
@@ -306,6 +306,29 @@ done
 
 if [ "$broken_refs" -eq 0 ] && [ ${#PAGES_TO_CHECK[@]} -gt 0 ]; then
   pass "All cross-references resolve"
+fi
+
+echo ""
+
+# --- CHECK 6: Companion data JSON is valid -----------------------------------
+# SKILL.md requires every wiki/data/<page>.json to be valid JSON, so exact
+# values can't drift. verify is the post-Ingest gate where these are written.
+
+echo "[Data]"
+
+if command -v python3 >/dev/null 2>&1; then
+  bad_json=0
+  while IFS= read -r -d '' jf; do
+    if ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$jf" >/dev/null 2>&1; then
+      fail "invalid companion JSON: ${jf#"$KB_DIR"/}"
+      bad_json=$((bad_json + 1))
+    fi
+  done < <(find "$WIKI_DIR/data" -type f -name '*.json' -print0 2>/dev/null || true)
+  if [ "$bad_json" -eq 0 ]; then
+    pass "companion JSON valid"
+  fi
+else
+  echo "  (python3 not available — JSON validation skipped)"
 fi
 
 echo ""

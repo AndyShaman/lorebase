@@ -101,7 +101,7 @@ total_bytes=0
 large_threshold=102400  # 100KB
 large_files=""
 
-while IFS= read -r f; do
+while IFS= read -r -d '' f; do
   # --- File size ---
   s=$(file_size "$f")
   total_bytes=$((total_bytes + s))

@@ -81,17 +81,22 @@ EOF
 
 echo "===== Bug 1: links to non-.md raw sources must NOT be flagged broken ====="
 KB=$(mktemp -d); mkkb "$KB"
-out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1); rc=$?
 assert_absent "A lint: no false broken link on .pdf" "$out" "raw/papers/test.pdf"
 assert_absent "A lint: no false broken link on .png" "$out" "raw/images/img.png"
-out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1) || true
+assert_contains "A lint: ran to completion" "$out" "Summary:"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: A lint exits 0 on clean KB"; else echo ">> FAIL: A lint should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
 assert_absent "B verify: no false broken link on raw source" "$out" "broken link: [[raw/"
+assert_contains "B verify: positive result" "$out" "0 failed"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: B verify exits 0 on valid page"; else echo ">> FAIL: B verify should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== Bug 2: index coverage must use strict match, not substring ====="
 KB=$(mktemp -d); mkkb "$KB"
-out=$(bash "$SCRIPTS/verify.sh" "$KB" rag.md 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" rag.md 2>&1); rc=$?
 assert_contains "C verify: catches rag missing from index" "$out" "missing entry for wiki/rag.md"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: C verify exits non-zero on missing index entry"; else echo ">> FAIL: C verify should exit non-zero"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== #1: zero-page verify must check index.md / log.md ====="
@@ -145,6 +150,52 @@ if [ -s "$KB/wiki/errors.log" ]; then
 else
   echo ">> FAIL: H errors.log not written"; FAILS=$((FAILS + 1))
 fi
+rm -rf "$KB"
+
+echo "===== I: scan.sh counts files from a NUL-delimited list ====="
+KB=$(mktemp -d)
+mkdir -p "$KB/sub"
+echo "# one" > "$KB/a.md"
+echo "# two" > "$KB/with space.md"   # space in name — why the list is NUL-delimited
+echo "data"  > "$KB/sub/c.txt"
+out=$(bash "$SCRIPTS/scan.sh" "$KB" 2>&1) || true
+assert_contains "I scan: reports 3 files total" "$out" "Total: 3 files"
+assert_contains "I scan: counts .md by type"    "$out" ".md"
+assert_contains "I scan: counts .txt by type"   "$out" ".txt"
+rm -rf "$KB"
+
+echo "===== J: verify.sh validates companion JSON ====="
+if command -v python3 >/dev/null 2>&1; then
+  KB=$(mktemp -d); mkkb "$KB"
+  printf '{ broken,,, }' > "$KB/wiki/data/page-a.json"
+  out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
+  assert_contains "J verify: flags broken companion JSON" "$out" "page-a.json"
+  if [ "$rc" -ne 0 ]; then echo ">> PASS: J verify exits non-zero on bad JSON"; else echo ">> FAIL: J verify should exit non-zero"; FAILS=$((FAILS + 1)); fi
+  rm -rf "$KB"
+else
+  echo ">> SKIP: J (python3 not available)"
+fi
+
+echo "===== K: verify.sh checks wiki/data/ in structure ====="
+KB=$(mktemp -d); mkkb "$KB"
+rm -rf "$KB/wiki/data"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1) || true
+assert_contains "K verify: missing wiki/data caught" "$out" "wiki/data/ missing"
+rm -rf "$KB"
+
+echo "===== L: route.sh maps extensions to raw/ subdirs ====="
+assert_contains "L route: .pdf -> papers"    "$(bash "$SCRIPTS/route.sh" doc.pdf)"  "papers"
+assert_contains "L route: .md -> notes"       "$(bash "$SCRIPTS/route.sh" note.md)"  "notes"
+assert_contains "L route: .PNG -> images"     "$(bash "$SCRIPTS/route.sh" pic.PNG)"  "images"
+assert_contains "L route: .mp4 -> youtube"    "$(bash "$SCRIPTS/route.sh" clip.mp4)" "youtube"
+assert_contains "L route: unknown -> notes"   "$(bash "$SCRIPTS/route.sh" file.xyz)" "notes"
+
+echo "===== M: unprocessed.sh finds un-logged raw files ====="
+KB=$(mktemp -d); mkkb "$KB"      # log records raw/papers/test.pdf
+echo "new" > "$KB/raw/notes/fresh.md"
+out=$(bash "$SCRIPTS/unprocessed.sh" "$KB" 2>&1) || true
+assert_contains "M unprocessed: lists un-logged file" "$out" "raw/notes/fresh.md"
+assert_absent  "M unprocessed: skips logged file"     "$out" "raw/papers/test.pdf"
 rm -rf "$KB"
 
 echo ""
