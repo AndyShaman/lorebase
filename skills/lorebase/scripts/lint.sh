@@ -5,6 +5,11 @@
 #
 # Exit 0 if no errors, exit 1 if any ERROR found.
 # Works on macOS and Linux. Pure bash + standard unix tools.
+#
+# lint.sh is ADVISORY: it surfaces health issues at three severities and only
+# its ERRORs are blocking. verify.sh is the post-Init/Ingest GATE — some things
+# lint reports as WARN (e.g. missing frontmatter fields) verify treats as hard
+# failures. Use lint for periodic health, verify to confirm an operation.
 
 set -euo pipefail
 
@@ -202,7 +207,8 @@ if [ ${#MISSING_FM[@]} -gt 0 ]; then
 fi
 
 # ===== CHECK 4: Missing required fields (WARN) =============================
-# Pages that have frontmatter but are missing: type, domain, created, updated.
+# Pages that have frontmatter but are missing required fields. Advisory here
+# (WARN) — verify.sh treats the same condition as a hard failure (the gate).
 
 REQUIRED_FIELDS=("type" "domain" "created" "updated" "sources" "tags")
 MISSING_FIELDS=()
