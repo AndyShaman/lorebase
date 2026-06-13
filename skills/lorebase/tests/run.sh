@@ -216,6 +216,59 @@ out=$(bash "$SCRIPTS/verify.sh" "$KB" 2>&1) || true
 assert_absent "N init/verify agree: no missing dirs" "$out" "missing"
 rm -rf "$PARENT"
 
+echo "===== O: index coverage requires a real [[wiki/...]] link, not prose ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/index.md" <<EOF
+# Knowledge Base Index
+
+## test
+- [[wiki/rag-patterns]]
+Note: page-a covers the basics.
+EOF
+out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
+assert_contains "O verify: prose mention is not an index entry" "$out" "missing entry for wiki/page-a.md"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: O verify exits non-zero"; else echo ">> FAIL: O verify should exit non-zero"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== P: verify.sh rejects malformed dates ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/bad-date.md" <<EOF
+---
+type: concept
+domain: test
+created: June 13 2026
+updated: $TODAY
+sources: []
+tags: [t]
+---
+# Bad Date
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/bad-date]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" bad-date.md 2>&1); rc=$?
+assert_contains "P verify: malformed created flagged" "$out" "created not YYYY-MM-DD"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: P verify exits non-zero"; else echo ">> FAIL: P should exit non-zero"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== Q: verify.sh rejects scalar sources/tags ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/scalar.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: justone
+---
+# Scalar Tags
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/scalar]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" scalar.md 2>&1) || true
+assert_contains "Q verify: scalar tags flagged" "$out" "must be a list"
+rm -rf "$KB"
+
 echo ""
 echo "===== RESULT: $FAILS failing assertion(s) ====="
 exit "$FAILS"

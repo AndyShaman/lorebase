@@ -37,13 +37,13 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
    ```
 3. `git init` if target dir is not already a git repo. (Already handled by `scripts/init.sh`; only needed in the manual fallback.)
 4. Read `references/claude-md-template.md`. Replace placeholders: `{{VAULT_PATH}}`, `{{DOMAINS}}`, `{{DOMAIN_LIST}}`, `{{TODAY}}`. Write result as `CLAUDE.md` in target dir root.
-5. Create `wiki/index.md` — a **hierarchical** map of content, not a flat dump: domain → sub-topic → pages. Keep it browsable as the KB grows.
+5. Create `wiki/index.md` — a **hierarchical** map of content, not a flat dump: domain → sub-topic → pages. Keep it browsable as the KB grows. Page entries are `[[wiki/page]]` wikilinks in a list under their sub-topic (not bare prose) — `verify.sh` checks the index references each page via this link form.
    ```markdown
    # Knowledge Base Index
    
    ## Domain Name
    ### Sub-topic
-   _No pages yet._
+   - [[wiki/example-page]]
    ```
 6. Create `wiki/log.md` with init entry:
    ```markdown
@@ -91,7 +91,7 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 3. For each entity/concept:
    - Grep `wiki/` for existing page. If found -> update. If not -> create from template (read `references/page-templates.md` for appropriate type).
 4. Language: wiki content always in Russian. Terms and proper nouns stay in original form (Transformer, Karpathy, RAG).
-5. Update `wiki/index.md` — add entry under correct domain.
+5. Update `wiki/index.md` — add the page under its domain as a `[[wiki/page]]` list item (verify checks for this link form, not a prose mention).
 6. Append to `wiki/log.md`:
    ```markdown
    ## [YYYY-MM-DD] ingest | Source Title
@@ -167,8 +167,8 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 **MANDATORY.** After completing Init or Ingest, run `scripts/verify.sh <kb-dir>` if available. If not — perform these checks manually:
 
 1. Every claimed wiki page actually exists on disk
-2. Every wiki page has valid frontmatter (type, domain, created, updated, sources, tags)
-3. `wiki/index.md` contains entries for all wiki pages
+2. Every wiki page has valid frontmatter — required fields present (type, domain, created, updated, sources, tags), dates as `YYYY-MM-DD`, `sources`/`tags` as lists (not bare scalars)
+3. `wiki/index.md` references every wiki page via a `[[wiki/page]]` link (a prose mention does not count)
 4. `wiki/log.md` has an entry for the current operation with today's date
 5. All `[[links]]` in newly created/updated pages resolve to existing files
 6. Any companion `wiki/data/<page>.json` is valid JSON

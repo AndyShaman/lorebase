@@ -198,6 +198,24 @@ for page in "${PAGES_TO_CHECK[@]}"; do
     pass "$rel — frontmatter valid"
   fi
 
+  # Field formats: created/updated must be YYYY-MM-DD; sources/tags must be a
+  # list ([...] inline or a block of "- " items), never a bare scalar.
+  for datef in created updated; do
+    dval=$(echo "$frontmatter" | grep -E "^${datef}:" | head -1 | sed "s/^${datef}:[[:space:]]*//" | awk '{print $1}')
+    if [ -n "$dval" ] && ! printf '%s' "$dval" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+      fail "$rel — ${datef} not YYYY-MM-DD: $dval"
+    fi
+  done
+  for listf in sources tags; do
+    lval=$(echo "$frontmatter" | grep -E "^${listf}:" | head -1 | sed "s/^${listf}:[[:space:]]*//" | sed 's/[[:space:]]*$//')
+    if [ -n "$lval" ]; then
+      case "$lval" in
+        '['*) : ;;   # inline array — ok
+        *) fail "$rel — ${listf} must be a list ([...] or block), not scalar: $lval" ;;
+      esac
+    fi
+  done
+
   # Check page has content after frontmatter (not just a stub)
   content_after_fm=""
   fm_closed=0
@@ -242,12 +260,12 @@ else
     # Page name without extension for index lookup
     pagename="$(basename "$page" .md)"
 
-    # Strict match: the page name must appear bounded by non-name characters,
-    # so "rag" does not falsely match inside "rag-patterns". Escape regex
-    # metacharacters in the name before building the pattern.
+    # Require a real [[wiki/<name>]] link (optionally with .md), not just the
+    # name appearing in prose. The [[ ]] delimiters are the boundary, so a
+    # longer name ("rag" vs "rag-patterns") can't false-match either.
     esc_name=$(printf '%s' "$pagename" | sed 's/[][\.*^$/+?(){}|]/\\&/g')
-    if echo "$index_content" | grep -qiE "(^|[^[:alnum:]_-])${esc_name}([^[:alnum:]_-]|\$)"; then
-      : # found in index
+    if echo "$index_content" | grep -qiE "\[\[wiki/${esc_name}(\.md)?\]\]"; then
+      : # found as a wiki-link in the index
     else
       fail "wiki/index.md — missing entry for $rel"
       missing_from_index=$((missing_from_index + 1))
