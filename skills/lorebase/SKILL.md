@@ -28,14 +28,14 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 ## Init
 
 1. Ask user for knowledge domains (or detect from memory/context). Keep conversational.
-2. Create directory structure:
+2. Create directory structure — run `scripts/init.sh <target-dir>`. It creates all dirs (+ `.gitkeep`) and runs `git init`. Fallback if the script is unavailable — create manually:
    ```
    raw/{articles,papers,notes,youtube,images}/  (+ .gitkeep in each)
    wiki/_templates/                              (+ .gitkeep)
    wiki/data/                                    (+ .gitkeep)  — companion JSON for exact values
    outputs/                                      (+ .gitkeep)
    ```
-3. `git init` if target dir is not already a git repo.
+3. `git init` if target dir is not already a git repo. (Already handled by `scripts/init.sh`; only needed in the manual fallback.)
 4. Read `references/claude-md-template.md`. Replace placeholders: `{{VAULT_PATH}}`, `{{DOMAINS}}`, `{{DOMAIN_LIST}}`, `{{TODAY}}`. Write result as `CLAUDE.md` in target dir root.
 5. Create `wiki/index.md` — a **hierarchical** map of content, not a flat dump: domain → sub-topic → pages. Keep it browsable as the KB grows.
    ```markdown

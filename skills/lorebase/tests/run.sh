@@ -198,6 +198,24 @@ assert_contains "M unprocessed: lists un-logged file" "$out" "raw/notes/fresh.md
 assert_absent  "M unprocessed: skips logged file"     "$out" "raw/papers/test.pdf"
 rm -rf "$KB"
 
+echo "===== N: init.sh scaffolds the full structure (idempotent) ====="
+PARENT=$(mktemp -d); KB="$PARENT/kb"
+bash "$SCRIPTS/init.sh" "$KB" >/dev/null 2>&1; rc=$?
+bash "$SCRIPTS/init.sh" "$KB" >/dev/null 2>&1; rc2=$?   # run twice — must be idempotent
+miss=""
+for d in raw/articles raw/papers raw/notes raw/youtube raw/images wiki/_templates wiki/data outputs; do
+  { [ -d "$KB/$d" ] && [ -f "$KB/$d/.gitkeep" ]; } || miss="$miss $d"
+done
+if [ -z "$miss" ]; then echo ">> PASS: N init creates all dirs + .gitkeep"; else echo ">> FAIL: N init missing:$miss"; FAILS=$((FAILS + 1)); fi
+if [ "$rc" -eq 0 ] && [ "$rc2" -eq 0 ]; then echo ">> PASS: N init is idempotent (exit 0 twice)"; else echo ">> FAIL: N init not idempotent (rc=$rc rc2=$rc2)"; FAILS=$((FAILS + 1)); fi
+# init.sh and verify.sh must agree: a freshly-scaffolded KB passes the structure check
+touch "$KB/CLAUDE.md"
+printf '# Index\n' > "$KB/wiki/index.md"
+printf '# Wiki Log\n\n## [%s] init | created\n' "$TODAY" > "$KB/wiki/log.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" 2>&1) || true
+assert_absent "N init/verify agree: no missing dirs" "$out" "missing"
+rm -rf "$PARENT"
+
 echo ""
 echo "===== RESULT: $FAILS failing assertion(s) ====="
 exit "$FAILS"
