@@ -4,6 +4,8 @@
 
 **How to extract a template:** each `## Template: <type>` section below has two parts — the frontmatter inside the ```yaml fence, and the markdown body that follows it, up to the next `## Template:` heading. The bare `---` lines are section separators, not frontmatter. Save each as `wiki/_templates/<type>.md`: write the frontmatter as a real `---`-delimited YAML block (no code fence) followed by the body.
 
+**Placeholders:** every template uses `{{title}}` (the page title) and `{{date}}` (today, `YYYY-MM-DD`). Replace both when instantiating a page, and fill `domain`, `sources`, `tags`. No `{{...}}` token may remain in a saved page — `verify.sh` rejects any that does.
+
 **Exact data:** when a page needs precise numbers or formulas, store them in `wiki/data/<page>.json` and reference that file from the body — do not hard-code exact values into the prose.
 
 ---

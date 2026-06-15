@@ -124,39 +124,36 @@ fi
 # Pages in wiki/ that no other wiki page links to.
 # Exclude index.md, log.md, _templates/*.
 
-# Build a set of all link targets found across all wiki pages.
-ALL_TARGETS=""
-for page in "${WIKI_PAGES[@]}"; do
-  full_path="$KB_ROOT/$page"
-  # Extract [[...]] targets
-  targets=$(grep -oE '\[\[[^]]+\]\]' "$full_path" 2>/dev/null | sed 's/\[\[//;s/\]\]//' || true)
-  if [ -n "$targets" ]; then
-    ALL_TARGETS="$ALL_TARGETS"$'\n'"$targets"
-  fi
-done
-
 ORPHAN_PAGES=()
 
+# A page is an orphan if no OTHER wiki page links to it. We rescan each source
+# page per candidate (rather than building one flat target set) specifically so
+# a page's own self-link can't count as an inbound link — that's the whole point
+# of the orphan check.
 for page in "${WIKI_PAGES[@]}"; do
   if is_excluded "$page"; then
     continue
   fi
 
-  # The page can be referenced as:
-  #   wiki/page-name (without .md) or wiki/page-name.md
+  # Referenced as wiki/page-name (with or without .md).
   page_no_ext="${page%.md}"
 
-  # Check if any link target matches this page
   found=0
-  while IFS= read -r target; do
-    [ -z "$target" ] && continue
-    # Normalize target: remove .md if present
-    target_no_ext="${target%.md}"
-    if [ "$target_no_ext" = "$page_no_ext" ]; then
-      found=1
-      break
-    fi
-  done <<< "$ALL_TARGETS"
+  for src in "${WIKI_PAGES[@]}"; do
+    [ "$src" = "$page" ] && continue   # self-links don't count as inbound
+    src_full="$KB_ROOT/$src"
+    while IFS= read -r match; do
+      [ -z "$match" ] && continue
+      target="${match#\[\[}"
+      target="${target%\]\]}"
+      target_no_ext="${target%.md}"
+      if [ "$target_no_ext" = "$page_no_ext" ]; then
+        found=1
+        break
+      fi
+    done < <(grep -oE '\[\[[^]]+\]\]' "$src_full" 2>/dev/null || true)
+    [ "$found" -eq 1 ] && break
+  done
 
   if [ "$found" -eq 0 ]; then
     ORPHAN_PAGES+=("  $page")
@@ -343,7 +340,8 @@ for page in "${WIKI_PAGES[@]}"; do
     t="${match#\[\[}"
     t="${t%\]\]}"
     case "$t" in
-      raw/*) continue ;;            # source reference, not a wiki cross-link
+      wiki/*) : ;;                  # a wiki cross-link — the only kind that counts
+      *) continue ;;                # raw/ source, outputs/ ref, etc. — not a cross-link
     esac
     t_base="${t#wiki/}"
     t_base="${t_base%.md}"

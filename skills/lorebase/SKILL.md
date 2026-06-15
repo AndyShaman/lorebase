@@ -89,7 +89,7 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 1. Read source fully.
 2. Extract: entities (people, orgs, tools), concepts (ideas, patterns), facts, relationships.
 3. For each entity/concept:
-   - Grep `wiki/` for existing page. If found -> update. If not -> create from template (read `references/page-templates.md` for appropriate type).
+   - Grep `wiki/` for existing page. If found -> update. If not -> create from template (read `references/page-templates.md` for appropriate type). When instantiating a template, replace every placeholder: `{{title}}` -> page title, `{{date}}` -> today (`YYYY-MM-DD`), and fill `domain`, `sources`, `tags`. No `{{...}}` token may survive into a saved page — `verify.sh` rejects pages that still contain one.
 4. Language: wiki content always in Russian. Terms and proper nouns stay in original form (Transformer, Karpathy, RAG).
 5. Update `wiki/index.md` — add the page under its domain as a `[[wiki/page]]` list item (verify checks for this link form, not a prose mention).
 6. Append to `wiki/log.md`:

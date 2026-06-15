@@ -55,6 +55,28 @@ fail() {
   printf '[%s] verify | %s\n' "$(date +%Y-%m-%dT%H:%M:%S)" "$1" >> "$WIKI_DIR/errors.log"
 }
 
+# Validate every wiki/data/<page>.json. Defined as a function so both the
+# zero-page early-return branch and the full run use the SAME check — otherwise
+# a broken companion file slips through when there are no content pages yet.
+check_data_json() {
+  echo "[Data]"
+  if command -v python3 >/dev/null 2>&1; then
+    local bad_json=0 jf
+    while IFS= read -r -d '' jf; do
+      if ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$jf" >/dev/null 2>&1; then
+        fail "invalid companion JSON: ${jf#"$KB_DIR"/}"
+        bad_json=$((bad_json + 1))
+      fi
+    done < <(find "$WIKI_DIR/data" -type f -name '*.json' -print0 2>/dev/null || true)
+    if [ "$bad_json" -eq 0 ]; then
+      pass "companion JSON valid"
+    fi
+  else
+    echo "  (python3 not available — JSON validation skipped)"
+  fi
+  echo ""
+}
+
 # --- Collect pages to check --------------------------------------------------
 
 PAGES_TO_CHECK=()
@@ -108,6 +130,9 @@ if [ ${#PAGES_TO_CHECK[@]} -eq 0 ]; then
   echo ""
   echo "[Pages: 0 to verify — no wiki pages found (excluding index/log/templates)]"
   echo ""
+  # Companion JSON can exist before any content page does — validate it here too,
+  # otherwise this early return would skip the [Data] check entirely.
+  check_data_json
   echo "=== Result: $PASSES passed, $FAILURES failed ==="
   [ "$FAILURES" -gt 0 ] && exit 1
   exit 0
@@ -213,6 +238,14 @@ for page in "${PAGES_TO_CHECK[@]}"; do
         '['*) : ;;   # inline array — ok
         *) fail "$rel — ${listf} must be a list ([...] or block), not scalar: $lval" ;;
       esac
+    else
+      # Empty value on the field line. Valid only if the NEXT line is a block
+      # list item ("  - ..."). A bare "sources:" with nothing after it is YAML
+      # null, not a list — reject it.
+      next=$(echo "$frontmatter" | grep -A1 -E "^${listf}:" | sed -n '2p')
+      if ! printf '%s' "$next" | grep -qE '^[[:space:]]*-[[:space:]]'; then
+        fail "$rel — ${listf} must be a list ([...] or block), not empty/null"
+      fi
     fi
   done
 
@@ -237,6 +270,14 @@ for page in "${PAGES_TO_CHECK[@]}"; do
   trimmed=$(echo "$content_after_fm" | tr -d '[:space:]')
   if [ -z "$trimmed" ]; then
     fail "$rel — empty content (stub page)"
+  fi
+
+  # Reject pages that still carry the template placeholders verbatim — a page
+  # created from a template but never filled in. Match only the known template
+  # tokens ({{title}}, {{date}}) so a page legitimately discussing "{{...}}"
+  # syntax isn't false-flagged.
+  if grep -qE '\{\{(title|date)\}\}' "$page"; then
+    fail "$rel — unresolved template placeholder ({{title}}/{{date}})"
   fi
 done
 
@@ -331,25 +372,9 @@ echo ""
 # --- CHECK 6: Companion data JSON is valid -----------------------------------
 # SKILL.md requires every wiki/data/<page>.json to be valid JSON, so exact
 # values can't drift. verify is the post-Ingest gate where these are written.
+# Same check as the zero-page branch (see check_data_json definition).
 
-echo "[Data]"
-
-if command -v python3 >/dev/null 2>&1; then
-  bad_json=0
-  while IFS= read -r -d '' jf; do
-    if ! python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$jf" >/dev/null 2>&1; then
-      fail "invalid companion JSON: ${jf#"$KB_DIR"/}"
-      bad_json=$((bad_json + 1))
-    fi
-  done < <(find "$WIKI_DIR/data" -type f -name '*.json' -print0 2>/dev/null || true)
-  if [ "$bad_json" -eq 0 ]; then
-    pass "companion JSON valid"
-  fi
-else
-  echo "  (python3 not available — JSON validation skipped)"
-fi
-
-echo ""
+check_data_json
 
 # --- Summary -----------------------------------------------------------------
 

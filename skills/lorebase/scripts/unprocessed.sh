@@ -41,24 +41,21 @@ if [ ${#RAW_FILES[@]} -eq 0 ]; then
 fi
 
 # --- Extract processed paths from log.md ------------------------------------
-# Look for lines matching: "- Source: raw/..." or "- Source: `raw/...`"
-# Also match: "raw/..." appearing anywhere in ingest log entries
+# A file counts as processed only if it appears on a structured ingest line:
+#   "- Source: <path>"  (optionally `backtick`- or [[wikilink]]-wrapped).
+# We deliberately do NOT scan the whole log for bare "raw/..." mentions — a
+# query or lint entry that merely references a raw file would otherwise falsely
+# mark it processed and the file would never get ingested (silent data loss).
 
 PROCESSED=""
 if [ -f "$LOG_FILE" ]; then
-  # Extract raw/ paths from log. Two patterns:
-  # 1. "- Source: <path>" structured entry — strip trailing space and any
-  #    `backtick` or [[wikilink]] wrappers; keep paths that contain spaces.
-  # 2. bare "raw/path" fallback — stop at whitespace, ), `, or ].
   PROCESSED=$(
-    {
-      grep -E '^[[:space:]]*-[[:space:]]*Source:' "$LOG_FILE" 2>/dev/null \
-        | sed 's/^.*Source:[[:space:]]*//' \
-        | sed 's/[[:space:]]*$//' \
-        | sed 's/^`//; s/`$//' \
-        | sed 's/^\[\[//; s/\]\]$//'
-      grep -oE 'raw/[^] )`]+' "$LOG_FILE" 2>/dev/null
-    } | sort -u || true
+    grep -E '^[[:space:]]*-[[:space:]]*Source:' "$LOG_FILE" 2>/dev/null \
+      | sed 's/^.*Source:[[:space:]]*//' \
+      | sed 's/[[:space:]]*$//' \
+      | sed 's/^`//; s/`$//' \
+      | sed 's/^\[\[//; s/\]\]$//' \
+      | sort -u || true
   )
 fi
 

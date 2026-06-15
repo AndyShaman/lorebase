@@ -44,7 +44,7 @@ sources:
 tags: [t]
 ---
 # Page A
-See [[raw/papers/test.pdf]] and [[raw/images/img.png]]. Related: [[wiki/rag-patterns]].
+See [[raw/papers/test.pdf]] and [[raw/images/img.png]]. Related: [[wiki/rag-patterns]], [[wiki/rag]].
 EOF
 
   local n
@@ -85,7 +85,10 @@ out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1); rc=$?
 assert_absent "A lint: no false broken link on .pdf" "$out" "raw/papers/test.pdf"
 assert_absent "A lint: no false broken link on .png" "$out" "raw/images/img.png"
 assert_contains "A lint: ran to completion" "$out" "Summary:"
-if [ "$rc" -eq 0 ]; then echo ">> PASS: A lint exits 0 on clean KB"; else echo ">> FAIL: A lint should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+# mkkb builds a fully-connected KB, so a clean run must report zero warnings —
+# this proves the fixture really is clean (not just that ERRORs are absent).
+assert_contains "A lint: clean KB has no warnings" "$out" "0 errors, 0 warnings"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: A lint exits 0 (no blocking errors)"; else echo ">> FAIL: A lint should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
 assert_absent "B verify: no false broken link on raw source" "$out" "broken link: [[raw/"
 assert_contains "B verify: positive result" "$out" "0 failed"
@@ -103,15 +106,17 @@ echo "===== #1: zero-page verify must check index.md / log.md ====="
 KB=$(mktemp -d); mkkb "$KB"
 rm -f "$KB"/wiki/page-a.md "$KB"/wiki/rag.md "$KB"/wiki/rag-patterns.md  # no content pages
 rm -f "$KB/wiki/log.md"                                                 # break log
-out=$(bash "$SCRIPTS/verify.sh" "$KB" 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" 2>&1); rc=$?
 assert_contains "D verify: zero-page run still checks log.md" "$out" "wiki/log.md missing"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: D verify exits non-zero (zero-page, broken log)"; else echo ">> FAIL: D should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== #2: verify must check required subdirectories ====="
 KB=$(mktemp -d); mkkb "$KB"
 rm -rf "$KB/raw/images"
-out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
 assert_contains "E verify: missing raw/images caught" "$out" "raw/images/ missing"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: E verify exits non-zero on missing dir"; else echo ">> FAIL: E should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== #3 / B1: sources & tags are required frontmatter fields ====="
@@ -126,8 +131,9 @@ updated: $TODAY
 # No Meta
 Related: [[wiki/page-a]].
 EOF
-out=$(bash "$SCRIPTS/verify.sh" "$KB" no-meta.md 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" no-meta.md 2>&1); rc=$?
 assert_contains "F verify: missing sources/tags caught" "$out" "missing frontmatter fields"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: F verify exits non-zero on missing fields"; else echo ">> FAIL: F should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== B3: invalid companion data JSON is an error ====="
@@ -179,8 +185,9 @@ fi
 echo "===== K: verify.sh checks wiki/data/ in structure ====="
 KB=$(mktemp -d); mkkb "$KB"
 rm -rf "$KB/wiki/data"
-out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" page-a.md 2>&1); rc=$?
 assert_contains "K verify: missing wiki/data caught" "$out" "wiki/data/ missing"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: K verify exits non-zero on missing wiki/data"; else echo ">> FAIL: K should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== L: route.sh maps extensions to raw/ subdirs ====="
@@ -265,8 +272,115 @@ tags: justone
 Related: [[wiki/page-a]].
 EOF
 printf -- '- [[wiki/scalar]]\n' >> "$KB/wiki/index.md"
-out=$(bash "$SCRIPTS/verify.sh" "$KB" scalar.md 2>&1) || true
+out=$(bash "$SCRIPTS/verify.sh" "$KB" scalar.md 2>&1); rc=$?
 assert_contains "Q verify: scalar tags flagged" "$out" "must be a list"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: Q verify exits non-zero on scalar list"; else echo ">> FAIL: Q should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== R: zero-page verify still validates companion JSON ====="
+if command -v python3 >/dev/null 2>&1; then
+  KB=$(mktemp -d); mkkb "$KB"
+  rm -f "$KB"/wiki/page-a.md "$KB"/wiki/rag.md "$KB"/wiki/rag-patterns.md  # zero content pages
+  printf '{ broken,,, }' > "$KB/wiki/data/orphan.json"
+  out=$(bash "$SCRIPTS/verify.sh" "$KB" 2>&1); rc=$?
+  assert_contains "R verify: zero-page run flags bad JSON" "$out" "orphan.json"
+  if [ "$rc" -ne 0 ]; then echo ">> PASS: R verify exits non-zero on bad JSON (zero-page)"; else echo ">> FAIL: R should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+  rm -rf "$KB"
+else
+  echo ">> SKIP: R (python3 not available)"
+fi
+
+echo "===== S: verify rejects null (empty) sources/tags ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/null-src.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources:
+tags: [t]
+---
+# Null Src
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/null-src]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" null-src.md 2>&1); rc=$?
+assert_contains "S verify: empty/null sources flagged" "$out" "must be a list"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: S verify exits non-zero"; else echo ">> FAIL: S should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== T: verify rejects unresolved template placeholders ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/tmpl.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+---
+# {{title}}
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/tmpl]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" tmpl.md 2>&1); rc=$?
+assert_contains "T verify: unresolved {{title}} flagged" "$out" "unresolved template placeholder"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: T verify exits non-zero"; else echo ">> FAIL: T should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== U: lint orphan check ignores self-links ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/lonely.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+---
+# Lonely
+Links out to [[wiki/page-a]] but only self-references back: [[wiki/lonely]].
+EOF
+# Nothing else links to lonely; its only inbound is its own self-link.
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+# lonely links out (to page-a) so it is NOT in the no-outbound list; if it shows
+# up at all it is from the orphan section — i.e. the self-link was not counted.
+assert_contains "U lint: self-only page flagged orphan" "$out" "lonely.md"
+rm -rf "$KB"
+
+echo "===== V: lint outbound counts only wiki/* cross-links ====="
+KB=$(mktemp -d); mkkb "$KB"
+echo "report" > "$KB/outputs/r.md"
+cat > "$KB/wiki/onlyout.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+---
+# OnlyOut
+Links only to an output: [[outputs/r]].
+EOF
+printf '\nSee also [[wiki/onlyout]].\n' >> "$KB/wiki/page-a.md"   # give onlyout an inbound so it is not an orphan
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+assert_contains "V lint: page linking only to outputs/ has no wiki outbound" "$out" "onlyout.md"
+rm -rf "$KB"
+
+echo "===== W: unprocessed ignores raw/ paths outside Source: lines ====="
+KB=$(mktemp -d); mkkb "$KB"
+echo "fresh" > "$KB/raw/notes/fresh.md"
+cat >> "$KB/wiki/log.md" <<EOF
+
+## [$TODAY] query | something
+- Looked at raw/notes/fresh.md while answering
+EOF
+out=$(bash "$SCRIPTS/unprocessed.sh" "$KB" 2>&1) || true
+assert_contains "W unprocessed: query-mentioned file still unprocessed" "$out" "raw/notes/fresh.md"
 rm -rf "$KB"
 
 echo ""

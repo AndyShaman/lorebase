@@ -26,7 +26,7 @@ Every wiki page MUST have:
 
 ```yaml
 ---
-type: entity | concept | person | project | comparison | summary
+type: concept   # starter vocabulary (not closed): entity, concept, person, project, comparison, summary — reuse an existing type before inventing one, but a new free-form type is fine when nothing fits
 domain: {{DOMAIN_LIST}}
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
