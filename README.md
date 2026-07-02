@@ -1,10 +1,14 @@
 # Lorebase
 
+[![tests](https://github.com/AndyShaman/lorebase/actions/workflows/tests.yml/badge.svg)](https://github.com/AndyShaman/lorebase/actions/workflows/tests.yml)
+
 **Your self-maintaining knowledge base for [Claude Code](https://claude.com/claude-code).**
 
-Drop in raw sources — articles, papers, YouTube videos, notes, screenshots — and Lorebase synthesizes a persistent, cross-linked wiki that compounds over time. It implements [Andrej Karpathy's LLM-wiki pattern](https://github.com/karpathy/llm-wiki): immutable sources go in, structured knowledge comes out, and every session leaves the base a little smarter.
+Drop in raw sources — articles, papers, YouTube videos, notes, screenshots — and Lorebase synthesizes a persistent, cross-linked wiki that compounds over time. It implements [Andrej Karpathy's LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): immutable sources go in, structured knowledge comes out, and every session leaves the base a little smarter.
 
 Plain Markdown + YAML. Obsidian-compatible `[[wikilinks]]`. Exact numbers kept in companion JSON so they never drift. No database, no lock-in — just files you own.
+
+What sets it apart: Lorebase doesn't trust the model to grade its own work. Every Init and Ingest ends with a **mandatory deterministic verify gate** — zero-dependency bash scripts, tested in CI on macOS and Linux — that fails loudly if a page is missing, a link is broken, or the index wasn't updated. Verified, not vibes.
 
 ---
 
