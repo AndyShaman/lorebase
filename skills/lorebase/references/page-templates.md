@@ -1,10 +1,10 @@
 # Page Templates
 
-> Content in Russian. Terms and proper nouns in original.
+> Write page content in the KB language declared in `CLAUDE.md`. Terms and proper nouns stay in original form.
 
 **How to extract a template:** each `## Template: <type>` section below has two parts — the frontmatter inside the ```yaml fence, and the markdown body that follows it, up to the next `## Template:` heading. The bare `---` lines are section separators, not frontmatter. Save each as `wiki/_templates/<type>.md`: write the frontmatter as a real `---`-delimited YAML block (no code fence) followed by the body.
 
-**Placeholders:** every template uses `{{title}}` (the page title) and `{{date}}` (today, `YYYY-MM-DD`). Replace both when instantiating a page, and fill `domain`, `sources`, `tags`. No `{{...}}` token may remain in a saved page — `verify.sh` rejects any that does.
+**Placeholders:** every template uses `{{title}}` (the page title) and `{{date}}` (today, `YYYY-MM-DD`). Replace both when instantiating a page, and fill `domain`, `sources`, `tags`, and `aliases` (alternative names — translations, abbreviations, synonyms; leave `[]` if none). No `{{...}}` token may remain in a saved page — `verify.sh` rejects any that does.
 
 **Exact data:** when a page needs precise numbers or formulas, store them in `wiki/data/<page>.json` and reference that file from the body — do not hard-code exact values into the prose.
 
@@ -20,25 +20,26 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
 # {{title}}
 
 ## Summary
-<!-- Краткое описание: что это и зачем существует -->
+<!-- Short description: what it is and why it exists -->
 
 ## Key Details
-<!-- Ключевые факты, свойства, характеристики -->
+<!-- Key facts, properties, characteristics -->
 
 ## Use Cases
-<!-- Где и как применяется -->
+<!-- Where and how it is used -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->
 
 ---
 
@@ -52,28 +53,29 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
 # {{title}}
 
 ## Summary
-<!-- Краткое описание концепции в 1-2 предложениях -->
+<!-- Short description of the concept in 1-2 sentences -->
 
 ## Core Idea
-<!-- Суть идеи, паттерна или методологии -->
+<!-- The essence of the idea, pattern, or methodology -->
 
 ## How It Works
-<!-- Механизм работы, принципы, этапы -->
+<!-- How it works: mechanism, principles, stages -->
 
 ## Examples
-<!-- Конкретные примеры применения -->
+<!-- Concrete usage examples -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->
 
 ---
 
@@ -87,28 +89,29 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
 # {{title}}
 
 ## Summary
-<!-- Кто это и почему важен -->
+<!-- Who this is and why they matter -->
 
 ## Background
-<!-- Биография, образование, карьера -->
+<!-- Biography, education, career -->
 
 ## Key Contributions
-<!-- Главные достижения и вклад -->
+<!-- Main achievements and contributions -->
 
 ## Quotes/Ideas
-<!-- Значимые цитаты и идеи -->
+<!-- Notable quotes and ideas -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->
 
 ---
 
@@ -122,28 +125,29 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
 # {{title}}
 
 ## Summary
-<!-- Краткое описание проекта и его цель -->
+<!-- Short description of the project and its goal -->
 
 ## Goals
-<!-- Цели и ожидаемые результаты -->
+<!-- Goals and expected outcomes -->
 
 ## Status
-<!-- Текущий статус: планирование / в работе / завершён -->
+<!-- Current status: planning / in progress / done -->
 
 ## Key Decisions
-<!-- Принятые решения и их обоснование -->
+<!-- Decisions made and their rationale -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->
 
 ---
 
@@ -157,28 +161,29 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
 # {{title}}
 
 ## Summary
-<!-- Что сравнивается и зачем -->
+<!-- What is being compared and why -->
 
 ## Comparison Table
-<!-- Таблица сравнения по ключевым критериям -->
+<!-- Comparison table by key criteria -->
 
 ## Analysis
-<!-- Подробный разбор различий и сходств -->
+<!-- Detailed breakdown of differences and similarities -->
 
 ## Verdict
-<!-- Вывод: когда что лучше использовать -->
+<!-- Verdict: when to use which -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->
 
 ---
 
@@ -192,6 +197,7 @@ created: {{date}}
 updated: {{date}}
 sources: []
 tags: []
+aliases: []
 ---
 ```
 
@@ -201,16 +207,16 @@ tags: []
 <!-- title: / author: / date: / url: -->
 
 ## Key Takeaways
-<!-- Главные выводы из источника -->
+<!-- Key takeaways from the source -->
 
 ## Detailed Notes
-<!-- Подробные заметки по содержанию -->
+<!-- Detailed notes on the content -->
 
 ## Quotes
-<!-- Важные цитаты из источника -->
+<!-- Important quotes from the source -->
 
 ## Related
-<!-- Связанные страницы wiki -->
+<!-- Related wiki pages -->
 
 ## Sources
-<!-- Ссылки на источники -->
+<!-- Links to sources -->

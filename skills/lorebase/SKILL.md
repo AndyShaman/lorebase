@@ -23,11 +23,11 @@ Persistent personal knowledge base powered by the LLM Wiki pattern: raw sources 
 | "what do I know about...", "find in KB", "что я знаю про...", any question about KB content | **Query** |
 | "check wiki", "lint", "wiki health", "проверь вики" | **Lint** |
 
-Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> detect operation from user intent.
+Auto-detection: the target dir is an existing KB when it contains both `wiki/` and `raw/`. If they are missing -> Init. If present -> detect operation from user intent. Do not key detection on `CLAUDE.md` — any project may already have one that is not a KB.
 
 ## Init
 
-1. Ask user for knowledge domains (or detect from memory/context). Keep conversational.
+1. Ask user for knowledge domains (or detect from memory/context) and the wiki language — default to the language the user is speaking. Keep conversational.
 2. Create directory structure — run `scripts/init.sh <target-dir>`. It creates all dirs (+ `.gitkeep`) and runs `git init`. Fallback if the script is unavailable — create manually:
    ```
    raw/{articles,papers,notes,youtube,images}/  (+ .gitkeep in each)
@@ -36,7 +36,7 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
    outputs/                                      (+ .gitkeep)
    ```
 3. `git init` if target dir is not already a git repo. (Already handled by `scripts/init.sh`; only needed in the manual fallback.)
-4. Read `references/claude-md-template.md`. Replace placeholders: `{{VAULT_PATH}}`, `{{DOMAINS}}`, `{{DOMAIN_LIST}}`, `{{TODAY}}`. Write result as `CLAUDE.md` in target dir root.
+4. Read `references/claude-md-template.md`. Replace placeholders: `{{VAULT_PATH}}`, `{{DOMAINS}}`, `{{DOMAIN_LIST}}`, `{{TODAY}}`, `{{LANGUAGE}}`. Write result as `CLAUDE.md` in target dir root. If a `CLAUDE.md` already exists there (the KB lives inside an existing project), append the rendered template to it instead of overwriting — never destroy the project's own instructions.
 5. Create `wiki/index.md` — a **hierarchical** map of content, not a flat dump: domain → sub-topic → pages. Keep it browsable as the KB grows. Page entries are `[[wiki/page]]` wikilinks in a list under their sub-topic (not bare prose) — `verify.sh` checks the index references each page via this link form.
    ```markdown
    # Knowledge Base Index
@@ -89,8 +89,11 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 1. Read source fully.
 2. Extract: entities (people, orgs, tools), concepts (ideas, patterns), facts, relationships.
 3. For each entity/concept:
-   - Grep `wiki/` for existing page. If found -> update. If not -> create from template (read `references/page-templates.md` for appropriate type). When instantiating a template, replace every placeholder: `{{title}}` -> page title, `{{date}}` -> today (`YYYY-MM-DD`), and fill `domain`, `sources`, `tags`. No `{{...}}` token may survive into a saved page — `verify.sh` rejects pages that still contain one.
-4. Language: wiki content always in Russian. Terms and proper nouns stay in original form (Transformer, Karpathy, RAG).
+   - Grep `wiki/` for an existing page — search titles AND `aliases:` frontmatter, in both the KB language and the original term (e.g. "Трансформер" and "Transformer"). A concept known under another name is the same concept, not a new page.
+   - Update vs create: same core thesis as an existing page -> update that page; genuinely new concept -> create a new page; spans several topics -> put it on the most relevant page and link from the others. One source can do both.
+   - If the source contradicts an existing page, keep both claims: annotate BOTH pages with a short note naming which source supports which side, and list the conflict in the log entry. Never silently overwrite the old claim — the user resolves contradictions, not you.
+   - When creating: use a template (read `references/page-templates.md` for appropriate type). When instantiating a template, replace every placeholder: `{{title}}` -> page title, `{{date}}` -> today (`YYYY-MM-DD`), and fill `domain`, `sources`, `tags`, `aliases`. No `{{...}}` token may survive into a saved page — `verify.sh` rejects pages that still contain one.
+4. Language: wiki content in the KB language declared in `CLAUDE.md` (chosen at Init). Terms and proper nouns stay in original form (Transformer, Karpathy, RAG).
 5. Update `wiki/index.md` — add the page under its domain as a `[[wiki/page]]` list item (verify checks for this link form, not a prose mention).
 6. Append to `wiki/log.md`:
    ```markdown
@@ -101,16 +104,17 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
    - Cross-references: N
    ```
 7. Add `[[cross-references]]` **both ways**: link the new/updated page to related pages in its `## Related`, AND update those pages so they link back. No one-way pages — every page links out and is linked to.
-8. If the source carries exact data (numbers, formulas, parameters, benchmarks), write them to a companion `wiki/data/<page>.json` and reference it from the page — never retype exact values into prose (see Principles).
+8. Cascade check: skim the pages that link to the ones you just updated. If the new information materially invalidates their content, update them too and list them under `Updated:` in the log entry. A good ingest leaves the wiki *different*, not just bigger.
+9. If the source carries exact data (numbers, formulas, parameters, benchmarks), write them to a companion `wiki/data/<page>.json` and reference it from the page — never retype exact values into prose (see Principles).
 
 **Bulk mode:** show progress ("Обработано 15/347..."), no confirmation prompts per file.
 
 ## Query
 
 1. Read `wiki/index.md` -> find relevant pages.
-2. Read found pages.
-3. If index insufficient -> Grep across `wiki/` for keywords.
-4. Synthesize answer with citations: `[[wiki/page-name]]`, `[[raw/source]]`.
+2. Read the top 3-5 most relevant pages — not everything the index mentions. For long pages (>200 lines), Grep for the relevant sections and read those plus the frontmatter, not the whole file.
+3. If index insufficient -> Grep across `wiki/` for keywords, including `aliases:` values (a concept may be filed under its translated or abbreviated name).
+4. Synthesize answer with citations: `[[wiki/page-name]]`, `[[raw/source]]`. If the wiki lacks material for a real answer, say so and suggest which sources to ingest — anything drawn from general knowledge rather than the KB must be explicitly marked as such.
 5. If substantial answer -> offer to save to `outputs/YYYY-MM-DD-query-topic.md`.
 6. Log: `## [YYYY-MM-DD] query | Question summary` in `wiki/log.md`.
 
@@ -137,6 +141,7 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 | `updated` | YYYY-MM-DD |
 | `sources` | list of `[[raw/...]]` refs |
 | `tags` | list of tags |
+| `aliases` | optional list of alternative names: translations, abbreviations, synonyms — used for dedup and search |
 
 > The `type` values above are a **starter vocabulary, not a closed set** — reuse an existing type (this list, or one already used elsewhere in this KB — grep `type:` in `wiki/` first) before inventing one; if nothing fits, just use a new free-form `type`. Scripts check that `type` exists, never its value.
 
@@ -151,7 +156,7 @@ Auto-detection: if `CLAUDE.md` missing in target dir -> Init. If present -> dete
 
 ### Links & Language
 
-- Wiki content always in Russian. Terms/names in original form.
+- Wiki content in the KB language declared in `CLAUDE.md`. Terms/names in original form.
 - Internal links: `[[wiki/page]]`, `[[raw/source]]`.
 - Every wiki page has a `## Related` section with cross-references.
 
@@ -182,7 +187,7 @@ This catches: forgotten pages, lazy stubs, missing index entries, broken cross-r
 - `raw/` is immutable — never modify source files after saving.
 - `wiki/` owned by LLM — user reads, LLM writes and maintains.
 - Prefer updating existing pages over creating duplicates.
-- **One concept = one file.** Prefer many small, focused, tagged pages over one big page — split a page when it covers more than one concept.
+- **One concept = one file.** Prefer many small, focused, tagged pages over one big page — split a page when it covers more than one concept. Page budget: roughly 400-1200 words; when a page outgrows it, split it into sub-concept pages and cross-link them.
 - **Exact data lives in JSON, not prose.** Numbers, formulas, parameters, benchmarks go in a companion `wiki/data/<page>.json`. The markdown describes meaning and links to the data file; on update, values come from the JSON and are never retyped. This keeps precise data from drifting when a page is rewritten.
 - **No one-way pages.** Every page links out (`## Related`) AND is linked to. When you add a page, update its neighbours to link back.
 - **Errors are logged.** `lint.sh`/`verify.sh` append failures to `wiki/errors.log`; on any error, point the user at that log.

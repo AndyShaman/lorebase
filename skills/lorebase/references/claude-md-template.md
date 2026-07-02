@@ -1,4 +1,4 @@
-<!-- Template for CLAUDE.md. Placeholders: {{VAULT_PATH}}, {{DOMAINS}}, {{DOMAIN_LIST}}, {{TODAY}} -->
+<!-- Template for CLAUDE.md. Placeholders: {{VAULT_PATH}}, {{DOMAINS}}, {{DOMAIN_LIST}}, {{TODAY}}, {{LANGUAGE}} -->
 
 # Knowledge Base
 
@@ -33,6 +33,7 @@ updated: YYYY-MM-DD
 sources:
   - "[[raw/articles/filename]]"
 tags: []
+aliases: []   # optional — translations, abbreviations, synonyms (used for dedup and search)
 ---
 ```
 
@@ -88,7 +89,7 @@ tags: []
 
 ## Rules
 
-- Wiki content always in Russian. Terms and proper nouns in original form (Transformer, Karpathy, RAG).
+- Wiki language: **{{LANGUAGE}}** — all wiki content is written in it. Terms and proper nouns in original form (Transformer, Karpathy, RAG).
 - Never modify files in `raw/` — they are immutable.
 - The LLM writes and maintains `wiki/`; the user curates sources and asks questions.
 - One concept = one file; prefer small, tagged pages over one big page.
