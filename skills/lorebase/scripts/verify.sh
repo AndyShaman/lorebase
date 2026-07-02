@@ -301,11 +301,12 @@ else
     # Page name without extension for index lookup
     pagename="$(basename "$page" .md)"
 
-    # Require a real [[wiki/<name>]] link (optionally with .md), not just the
-    # name appearing in prose. The [[ ]] delimiters are the boundary, so a
-    # longer name ("rag" vs "rag-patterns") can't false-match either.
+    # Require a real [[wiki/<name>]] link (optionally with .md, #anchor, or
+    # |alias — Obsidian forms), not just the name appearing in prose. The
+    # [[ ]] delimiters are the boundary, so a longer name ("rag" vs
+    # "rag-patterns") can't false-match either.
     esc_name=$(printf '%s' "$pagename" | sed 's/[][\.*^$/+?(){}|]/\\&/g')
-    if echo "$index_content" | grep -qiE "\[\[wiki/${esc_name}(\.md)?\]\]"; then
+    if echo "$index_content" | grep -qiE "\[\[wiki/${esc_name}(\.md)?(#[^]|]*)?(\|[^]]*)?\]\]"; then
       : # found as a wiki-link in the index
     else
       fail "wiki/index.md — missing entry for $rel"
@@ -353,6 +354,11 @@ for page in "${PAGES_TO_CHECK[@]}"; do
     [ -z "$match" ] && continue
     target="${match#\[\[}"
     target="${target%\]\]}"
+    # Obsidian syntax: [[target|display]] and [[target#heading]] resolve to
+    # target — strip alias and anchor before checking the file exists.
+    target="${target%%|*}"
+    target="${target%%#*}"
+    [ -z "$target" ] && continue   # [[#same-page-anchor]] — nothing to resolve
 
     # Valid if the target exists as-is (non-.md raw sources like .pdf/.png)
     # or with .md appended (wiki pages referenced without extension).

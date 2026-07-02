@@ -383,6 +383,31 @@ out=$(bash "$SCRIPTS/unprocessed.sh" "$KB" 2>&1) || true
 assert_contains "W unprocessed: query-mentioned file still unprocessed" "$out" "raw/notes/fresh.md"
 rm -rf "$KB"
 
+echo "===== X: Obsidian [[target|alias]] and [[target#anchor]] links resolve ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/obsi.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+---
+# Obsi
+Aliased: [[wiki/page-a|Page A alias]] and anchored: [[wiki/rag#Summary]].
+EOF
+printf -- '- [[wiki/obsi|Obsi Title]]\n' >> "$KB/wiki/index.md"     # index entry via alias
+printf '\nSee [[wiki/obsi|the obsi page]].\n' >> "$KB/wiki/rag.md"  # inbound link only via alias
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+assert_absent "X lint: no false broken link on |alias" "$out" "page-a|"
+assert_absent "X lint: no false broken link on #anchor" "$out" "rag#"
+assert_absent "X lint: aliased inbound link counts (no orphan)" "$out" "obsi.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" obsi.md 2>&1); rc=$?
+assert_contains "X verify: aliased/anchored links + aliased index entry pass" "$out" "0 failed"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: X verify exits 0"; else echo ">> FAIL: X verify should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
 echo ""
 echo "===== RESULT: $FAILS failing assertion(s) ====="
 exit "$FAILS"

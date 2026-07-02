@@ -98,6 +98,11 @@ for page in "${WIKI_PAGES[@]}"; do
       # Strip [[ and ]]
       target="${match#\[\[}"
       target="${target%\]\]}"
+      # Obsidian syntax: [[target|display]] and [[target#heading]] resolve to
+      # target — strip alias and anchor before checking the file exists.
+      target="${target%%|*}"
+      target="${target%%#*}"
+      [ -z "$target" ] && continue   # [[#same-page-anchor]] — nothing to resolve
 
       # Resolve relative to KB_ROOT. A link is valid if the target exists
       # as-is (non-.md raw sources such as raw/papers/foo.pdf or
@@ -146,6 +151,10 @@ for page in "${WIKI_PAGES[@]}"; do
       [ -z "$match" ] && continue
       target="${match#\[\[}"
       target="${target%\]\]}"
+      # [[target|alias]] / [[target#anchor]] still point at target —
+      # strip both so an aliased link counts as inbound.
+      target="${target%%|*}"
+      target="${target%%#*}"
       target_no_ext="${target%.md}"
       if [ "$target_no_ext" = "$page_no_ext" ]; then
         found=1
@@ -339,6 +348,10 @@ for page in "${WIKI_PAGES[@]}"; do
     [ -z "$match" ] && continue
     t="${match#\[\[}"
     t="${t%\]\]}"
+    # Strip Obsidian |alias and #anchor so aliased cross-links count and an
+    # aliased self-link is still recognized as self.
+    t="${t%%|*}"
+    t="${t%%#*}"
     case "$t" in
       wiki/*) : ;;                  # a wiki cross-link — the only kind that counts
       *) continue ;;                # raw/ source, outputs/ ref, etc. — not a cross-link
