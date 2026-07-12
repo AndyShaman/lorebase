@@ -21,6 +21,7 @@ Most "second brain" setups make *you* do the filing. Lorebase flips it: you hand
 - **Atomic pages.** One concept per file, heavily tagged. Many small linked notes beat one giant document.
 - **No orphans.** Every page links out *and* is linked to. Lint catches the ones that aren't.
 - **Exact data stays exact.** Numbers, formulas, and benchmarks live in `wiki/data/<page>.json`, never retyped into prose — so a rewrite can't corrupt them.
+- **Facts age; the wiki keeps up.** New information is adjudicated against old at write time: updates rewrite the claim in place, genuine conflicts are marked `contested` for you to resolve, and superseded pages stop competing in answers instead of silently winning them.
 - **Self-auditing.** `lint.sh` and `verify.sh` check for broken links, missing frontmatter, contradictions, and stale claims. Failures are logged to `wiki/errors.log`.
 - **Portable.** No hooks, no crons, no background daemons baked in. The skill runs only when you invoke it, on any project.
 
@@ -71,7 +72,7 @@ create a knowledge base about <your domains>
 
 Lorebase runs anywhere Claude Code runs — the skill logic is executed by Claude, so it's platform-independent.
 
-The bundled helper scripts (`route` / `scan` / `unprocessed` / `lint` / `verify` / `init`) are POSIX bash and assume `find`, `sed`, `grep`, `sort`, and optionally `python3` (for JSON validation). They run on **macOS and Linux** out of the box. On **Windows** they need a Unix-like shell — **Git Bash** (which Claude Code already uses for its shell on Windows) or **WSL** — and POSIX-style paths (`/c/Users/...` or `/mnt/c/...`, not `C:\Users\...`). Without one, the scripts don't run, but the skill still works: SKILL.md instructs Claude to perform the same checks manually whenever a script is unavailable.
+The bundled helper scripts (`route` / `scan` / `unprocessed` / `lint` / `verify` / `init`) are POSIX bash and assume `find`, `sed`, `grep`, `awk`, `sort`, and optionally `python3` (for JSON validation). They run on **macOS and Linux** out of the box. On **Windows** they need a Unix-like shell — **Git Bash** (which Claude Code already uses for its shell on Windows) or **WSL** — and POSIX-style paths (`/c/Users/...` or `/mnt/c/...`, not `C:\Users\...`). Without one, the scripts don't run, but the skill still works: SKILL.md instructs Claude to perform the same checks manually whenever a script is unavailable.
 
 ## What's inside
 
@@ -83,7 +84,7 @@ skills/lorebase/
 │  └─ page-templates.md          frontmatter templates per page type
 ├─ scripts/                      deterministic helpers (bash, macOS + Linux)
 │  ├─ init.sh                    scaffold the KB directory structure
-│  ├─ route.sh                   route a source file by extension
+│  ├─ route.sh                   route a source file by extension (chat exports — by filename)
 │  ├─ scan.sh                    scan a folder for ingestable files
 │  ├─ unprocessed.sh             find raw sources not yet in the log
 │  ├─ lint.sh                    mechanical health checks

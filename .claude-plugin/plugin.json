@@ -1,6 +1,6 @@
 {
   "name": "lorebase",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your self-maintaining knowledge base. Drop in raw sources — articles, papers, videos, notes — and Lorebase synthesizes a persistent, cross-linked wiki that compounds over time. Implements Karpathy's LLM-wiki pattern: ingest, query, lint, verify. Plain markdown + YAML, Obsidian-compatible, exact data kept in companion JSON.",
   "author": {
     "name": "AndyShaman"
