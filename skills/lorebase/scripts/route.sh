@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # route.sh — Determine target raw/ subdirectory for a file
 # Usage: route.sh <file-path>
-# Output: subdirectory name (articles, papers, notes, youtube, images)
+# Output: subdirectory name (articles, papers, notes, youtube, images, chats)
 #
-# Deterministic routing by file extension.
+# Deterministic routing: messenger-export filenames first (their extensions
+# are too generic to route by), then file extension.
 # Used by Ingest to place external files into correct raw/ subdir.
 #
 # Exit 0 = route determined. Exit 2 = usage error.
@@ -17,6 +18,16 @@ fi
 
 FILE="$1"
 BASENAME="${FILE##*/}"
+
+# Chat exports: recognized by canonical messenger export filenames — their
+# extensions (.txt/.json/.html) would otherwise fall through to notes/.
+# Anything the user *says* is a chat dump also belongs in chats/ (the skill
+# passes user intent through without calling this script).
+case "$BASENAME" in
+  "WhatsApp Chat with"*)  echo "chats"; exit 0 ;;   # WhatsApp .txt/.zip export
+  ChatExport_*)           echo "chats"; exit 0 ;;   # Telegram Desktop export
+  result.json)            echo "chats"; exit 0 ;;   # Telegram JSON export
+esac
 
 # Extract extension (lowercase)
 case "$BASENAME" in

@@ -27,7 +27,7 @@ assert_absent() { # <label> <haystack> <needle>
 # Build a valid KB into $1.
 mkkb() {
   local KB="$1"
-  mkdir -p "$KB"/raw/{articles,papers,notes,youtube,images} \
+  mkdir -p "$KB"/raw/{articles,papers,notes,youtube,images,chats} \
            "$KB"/wiki/_templates "$KB"/wiki/data "$KB"/outputs
   echo "KB" > "$KB/CLAUDE.md"
   printf '%%PDF-1.4\n' > "$KB/raw/papers/test.pdf"
@@ -196,6 +196,10 @@ assert_contains "L route: .md -> notes"       "$(bash "$SCRIPTS/route.sh" note.m
 assert_contains "L route: .PNG -> images"     "$(bash "$SCRIPTS/route.sh" pic.PNG)"  "images"
 assert_contains "L route: .mp4 -> youtube"    "$(bash "$SCRIPTS/route.sh" clip.mp4)" "youtube"
 assert_contains "L route: unknown -> notes"   "$(bash "$SCRIPTS/route.sh" file.xyz)" "notes"
+assert_contains "L route: WhatsApp export -> chats" "$(bash "$SCRIPTS/route.sh" "WhatsApp Chat with Andy.txt")" "chats"
+assert_contains "L route: Telegram export -> chats" "$(bash "$SCRIPTS/route.sh" ChatExport_2026-07-12.html)"    "chats"
+assert_contains "L route: Telegram JSON -> chats"   "$(bash "$SCRIPTS/route.sh" result.json)"                   "chats"
+assert_contains "L route: plain .json stays notes"  "$(bash "$SCRIPTS/route.sh" data.json)"                     "notes"
 
 echo "===== M: unprocessed.sh finds un-logged raw files ====="
 KB=$(mktemp -d); mkkb "$KB"      # log records raw/papers/test.pdf
@@ -210,7 +214,7 @@ PARENT=$(mktemp -d); KB="$PARENT/kb"
 bash "$SCRIPTS/init.sh" "$KB" >/dev/null 2>&1; rc=$?
 bash "$SCRIPTS/init.sh" "$KB" >/dev/null 2>&1; rc2=$?   # run twice — must be idempotent
 miss=""
-for d in raw/articles raw/papers raw/notes raw/youtube raw/images wiki/_templates wiki/data outputs; do
+for d in raw/articles raw/papers raw/notes raw/youtube raw/images raw/chats wiki/_templates wiki/data outputs; do
   { [ -d "$KB/$d" ] && [ -f "$KB/$d/.gitkeep" ]; } || miss="$miss $d"
 done
 if [ -z "$miss" ]; then echo ">> PASS: N init creates all dirs + .gitkeep"; else echo ">> FAIL: N init missing:$miss"; FAILS=$((FAILS + 1)); fi
@@ -472,6 +476,29 @@ assert_contains "Z lint: contested page named" "$out" "disputed.md"
 sed -i.bak 's/^status: contested$/status: resolved/' "$KB/wiki/disputed.md" && rm -f "$KB/wiki/disputed.md.bak"
 out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
 assert_contains "Z lint: unknown status value warned" "$out" "Invalid status values"
+rm -rf "$KB"
+
+echo "===== AA: verify must run ALL checks even when a page misses fields ====="
+# Regression: field extraction via grep inside \$() used to kill the script
+# under set -euo pipefail when a field was absent — later checks (broken
+# links, index, log, JSON) were silently skipped and no summary was printed.
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/half-broken.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+---
+# Half Broken
+Missing sources/tags AND a broken link: [[wiki/does-not-exist]].
+EOF
+printf -- '- [[wiki/half-broken]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" half-broken.md 2>&1); rc=$?
+assert_contains "AA verify: missing fields still reported"   "$out" "missing frontmatter fields"
+assert_contains "AA verify: later broken-link check still ran" "$out" "broken link: [[wiki/does-not-exist]]"
+assert_contains "AA verify: summary line printed (no early death)" "$out" "=== Result:"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: AA verify exits non-zero"; else echo ">> FAIL: AA should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo ""

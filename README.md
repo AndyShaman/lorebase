@@ -27,7 +27,7 @@ Most "second brain" setups make *you* do the filing. Lorebase flips it: you hand
 ## How it works
 
 ```
-raw/        immutable sources you drop in (articles, papers, notes, youtube, images)
+raw/        immutable sources you drop in (articles, papers, notes, youtube, images, chats)
    │
    ▼  ingest — Claude reads, extracts, synthesizes
 wiki/       atomic Markdown pages + YAML frontmatter + [[wikilinks]]

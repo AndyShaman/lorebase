@@ -27,7 +27,7 @@
 ## Как это устроено
 
 ```
-raw/        неизменяемые источники, которые вы кладёте (articles, papers, notes, youtube, images)
+raw/        неизменяемые источники, которые вы кладёте (articles, papers, notes, youtube, images, chats)
    │
    ▼  ingest — Claude читает, извлекает, синтезирует
 wiki/       атомарные Markdown-страницы + YAML-frontmatter + [[wikilinks]]

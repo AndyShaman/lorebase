@@ -110,7 +110,7 @@ if [ ${#PAGES_TO_CHECK[@]} -eq 0 ]; then
   echo ""
   echo "[Structure]"
   for dir in raw wiki outputs \
-             raw/articles raw/papers raw/notes raw/youtube raw/images \
+             raw/articles raw/papers raw/notes raw/youtube raw/images raw/chats \
              wiki/_templates wiki/data; do
     if [ -d "$KB_DIR/$dir" ]; then pass "$dir/ exists"; else fail "$dir/ missing"; fi
   done
@@ -146,7 +146,7 @@ echo ""
 echo "[Structure]"
 
 for dir in raw wiki outputs \
-           raw/articles raw/papers raw/notes raw/youtube raw/images \
+           raw/articles raw/papers raw/notes raw/youtube raw/images raw/chats \
            wiki/_templates wiki/data; do
   if [ -d "$KB_DIR/$dir" ]; then
     pass "$dir/ exists"
@@ -225,14 +225,20 @@ for page in "${PAGES_TO_CHECK[@]}"; do
 
   # Field formats: created/updated must be YYYY-MM-DD; sources/tags must be a
   # list ([...] inline or a block of "- " items), never a bare scalar.
+  # Extraction uses `sed -n`, NOT grep: under `set -euo pipefail` a no-match
+  # grep exit(1) inside $() kills the whole script mid-run, silently skipping
+  # every later check whenever a field is absent.
   for datef in created updated; do
-    dval=$(echo "$frontmatter" | grep -E "^${datef}:" | head -1 | sed "s/^${datef}:[[:space:]]*//" | awk '{print $1}')
+    dval=$(echo "$frontmatter" | sed -n "s/^${datef}:[[:space:]]*//p" | head -1 | awk '{print $1}')
     if [ -n "$dval" ] && ! printf '%s' "$dval" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
       fail "$rel — ${datef} not YYYY-MM-DD: $dval"
     fi
   done
   for listf in sources tags; do
-    lval=$(echo "$frontmatter" | grep -E "^${listf}:" | head -1 | sed "s/^${listf}:[[:space:]]*//" | sed 's/[[:space:]]*$//')
+    if ! echo "$frontmatter" | grep -qE "^${listf}:"; then
+      continue   # field absent — already reported by the required-fields check
+    fi
+    lval=$(echo "$frontmatter" | sed -n "s/^${listf}:[[:space:]]*//p" | head -1 | sed 's/[[:space:]]*$//')
     if [ -n "$lval" ]; then
       case "$lval" in
         '['*) : ;;   # inline array — ok

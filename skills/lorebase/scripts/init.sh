@@ -23,7 +23,7 @@ KB_DIR="$1"
 # Canonical structure. KEEP IN SYNC with verify.sh's [Structure] checks —
 # this script and that check are the two halves of one contract.
 DIRS=(
-  "raw/articles" "raw/papers" "raw/notes" "raw/youtube" "raw/images"
+  "raw/articles" "raw/papers" "raw/notes" "raw/youtube" "raw/images" "raw/chats"
   "wiki/_templates" "wiki/data"
   "outputs"
 )

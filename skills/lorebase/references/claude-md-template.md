@@ -9,7 +9,7 @@ Pattern: [Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893
 
 | Layer | Path | Owner | Purpose |
 |---|---|---|---|
-| Raw | `raw/` | User | Immutable source documents. Subdirs: `articles/`, `papers/`, `notes/`, `youtube/`, `images/`. **Never modify.** |
+| Raw | `raw/` | User | Immutable source documents. Subdirs: `articles/`, `papers/`, `notes/`, `youtube/`, `images/`, `chats/`. **Never modify.** |
 | Wiki | `wiki/` | LLM | Generated & maintained wiki. Create, update, cross-reference pages freely. |
 | Outputs | `outputs/` | LLM | Reports, answers, analyses saved for the user. |
 
