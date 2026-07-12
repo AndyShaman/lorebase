@@ -408,6 +408,70 @@ if [ ${#BAD_JSON[@]} -gt 0 ]; then
   ERRORS=$((ERRORS + ${#BAD_JSON[@]}))
 fi
 
+# ===== CHECK 8: Status lifecycle (WARN) ====================================
+# status is optional (absent = active) but its vocabulary is CLOSED — Query
+# ranking keys off it, so a hand-edit typo silently changes behaviour. Also
+# surface pages sitting in `contested`: they wait on a user decision, and
+# nothing else re-raises them.
+
+BAD_STATUS=()
+CONTESTED=()
+
+for page in "${WIKI_PAGES[@]}"; do
+  if is_excluded "$page"; then
+    continue
+  fi
+  full_path="$KB_ROOT/$page"
+
+  # Extract the status value from the frontmatter block, if any.
+  sval=""
+  in_fm=0
+  while IFS= read -r fmline; do
+    if [ "$in_fm" -eq 0 ]; then
+      if [ "$fmline" = "---" ]; then
+        in_fm=1
+      fi
+    else
+      if [ "$fmline" = "---" ]; then
+        break
+      fi
+      case "$fmline" in
+        status:*)
+          sval="${fmline#status:}"
+          sval="$(printf '%s' "$sval" | sed "s/[\"' ]//g")"
+          break
+          ;;
+      esac
+    fi
+  done < "$full_path"
+
+  [ -z "$sval" ] && continue   # absent = active — nothing to report
+
+  case "$sval" in
+    active|superseded|stale) : ;;
+    contested) CONTESTED+=("  $page") ;;
+    *) BAD_STATUS+=("  ${page}: '$sval' (allowed: active, contested, superseded, stale)") ;;
+  esac
+done
+
+if [ ${#BAD_STATUS[@]} -gt 0 ]; then
+  echo "[WARN] Invalid status values:"
+  for msg in "${BAD_STATUS[@]}"; do
+    echo "$msg"
+  done
+  echo ""
+  WARNINGS=$((WARNINGS + ${#BAD_STATUS[@]}))
+fi
+
+if [ ${#CONTESTED[@]} -gt 0 ]; then
+  echo "[WARN] Contested pages awaiting user resolution:"
+  for msg in "${CONTESTED[@]}"; do
+    echo "$msg"
+  done
+  echo ""
+  WARNINGS=$((WARNINGS + ${#CONTESTED[@]}))
+fi
+
 # --- Summary ---------------------------------------------------------------
 
 echo "Summary: ${ERRORS} errors, ${WARNINGS} warnings, ${INFOS} info"

@@ -1,3 +1,5 @@
 .DS_Store
 *.swp
 *.tmp
+# Internal working notes (audits, research) — not for publication
+docs/

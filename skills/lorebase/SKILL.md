@@ -95,7 +95,10 @@ Before any operation on an existing KB, read `wiki/index.md` and the recent entr
 3. For each entity/concept:
    - Grep `wiki/` for an existing page — search titles AND `aliases:` frontmatter, in both the KB language and the original term (e.g. "Трансформер" and "Transformer"). A concept known under another name is the same concept, not a new page.
    - Update vs create: same core thesis as an existing page -> update that page; genuinely new concept -> create a new page; spans several topics -> put it on the most relevant page and link from the others. One source can do both.
-   - If the source contradicts an existing page, keep both claims: annotate BOTH pages with a short note naming which source supports which side, and list the conflict in the log entry. Never silently overwrite the old claim — the user resolves contradictions, not you.
+   - If the source touches a claim an existing page already makes, adjudicate it now, at write time — a stale claim left untouched will keep outranking the correction in every future Query. Three outcomes:
+     - **Update** — same fact, newer information (version, price, role, benchmark): rewrite the claim in place with the new value and date ("as of YYYY-MM: …"); keep the old value as a short dated parenthetical only if the history matters. Page stays `status: active`.
+     - **Conflict** — sources genuinely disagree and recency doesn't settle it: keep both claims, annotate BOTH pages with a short note naming which source supports which side, set `status: contested` on them, and list the conflict in the log entry. The user resolves contradictions, not you — never silently overwrite.
+     - **Replacement** — the new material supersedes a page's whole thesis: write the successor page, set `status: superseded` on the old one, open its body with `> Superseded YYYY-MM-DD → [[wiki/successor]]`, and note the supersession in the log entry. Superseded pages are kept, not deleted — they just stop competing in Query.
    - When creating: use a template (read `references/page-templates.md` for appropriate type). When instantiating a template, replace every placeholder: `{{title}}` -> page title, `{{date}}` -> today (`YYYY-MM-DD`), and fill `domain`, `sources`, `tags`, `aliases`. No `{{...}}` token may survive into a saved page — `verify.sh` rejects pages that still contain one.
 4. Language: wiki content in the KB language declared in `CLAUDE.md` (chosen at Init). Terms and proper nouns stay in original form (Transformer, Karpathy, RAG).
 5. Update `wiki/index.md` — add the page under its domain as a `[[wiki/page]]` list item (verify checks for this link form, not a prose mention).
@@ -118,16 +121,17 @@ Before any operation on an existing KB, read `wiki/index.md` and the recent entr
 1. Read `wiki/index.md` -> find relevant pages.
 2. Read the top 3-5 most relevant pages — not everything the index mentions. For long pages (>200 lines), Grep for the relevant sections and read those plus the frontmatter, not the whole file.
 3. If index insufficient -> Grep across `wiki/` for keywords, including `aliases:` values (a concept may be filed under its translated or abbreviated name).
-4. Synthesize answer with citations: `[[wiki/page-name]]`, `[[raw/source]]`. If the wiki lacks material for a real answer, say so and suggest which sources to ingest — anything drawn from general knowledge rather than the KB must be explicitly marked as such.
-5. If substantial answer -> offer to save to `outputs/YYYY-MM-DD-query-topic.md`.
-6. Log: `## [YYYY-MM-DD] query | Question summary` in `wiki/log.md`.
+4. Respect page `status` when synthesizing: skip `superseded` pages and follow their pointer to the successor (unless the question is explicitly about history); present `contested` claims as unresolved — both sides with their sources; cite `stale` pages with their date and flag them as possibly outdated.
+5. Synthesize answer with citations: `[[wiki/page-name]]`, `[[raw/source]]`. If the wiki lacks material for a real answer, say so and suggest which sources to ingest — anything drawn from general knowledge rather than the KB must be explicitly marked as such.
+6. If substantial answer -> offer to save to `outputs/YYYY-MM-DD-query-topic.md`.
+7. Log: `## [YYYY-MM-DD] query | Question summary` in `wiki/log.md`.
 
 ## Lint
 
 1. Run `scripts/lint.sh <wiki-dir>` if available -> get mechanical issues.
 2. LLM reads pages and checks:
    - **ERROR** — Contradictions between pages
-   - **WARN** — Stale claims (newer sources exist), concepts mentioned 3+ times but lacking own page
+   - **WARN** — Stale claims (newer sources exist) — set `status: stale` on such pages so Query treats them with caution; concepts mentioned 3+ times but lacking own page
    - **INFO** — Coverage gaps across domains
 3. Report with severity levels.
 4. Autofix what's possible: add missing frontmatter fields, fix broken link targets if obvious. After any autofix, re-run `scripts/verify.sh` — autofix mutates files.
@@ -146,8 +150,11 @@ Before any operation on an existing KB, read `wiki/index.md` and the recent entr
 | `sources` | list of `[[raw/...]]` refs |
 | `tags` | list of tags |
 | `aliases` | optional list of alternative names: translations, abbreviations, synonyms — used for dedup and search |
+| `status` | optional lifecycle: `active` (default when absent), `contested` (unresolved conflict), `superseded` (replaced by a successor page), `stale` (marked outdated by Lint) |
 
 > The `type` values above are a **starter vocabulary, not a closed set** — reuse an existing type (this list, or one already used elsewhere in this KB — grep `type:` in `wiki/` first) before inventing one; if nothing fits, just use a new free-form `type`. Scripts check that `type` exists, never its value.
+>
+> `status` is the opposite — a **closed vocabulary**: Query behaviour keys off it, so a typo would silently change how a page ranks. `verify.sh` rejects unknown values. Absent `status` means `active` — existing pages need no migration.
 
 ### File Naming
 

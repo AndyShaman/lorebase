@@ -8,6 +8,8 @@
 
 **Exact data:** when a page needs precise numbers or formulas, store them in `wiki/data/<page>.json` and reference that file from the body — do not hard-code exact values into the prose.
 
+**Status:** new pages start as `status: active`. The other lifecycle values (`contested`, `superseded`, `stale`) are set later by Ingest/Lint — see SKILL.md Conventions; the vocabulary is closed, `verify.sh` rejects anything else.
+
 ---
 
 ## Template: entity
@@ -21,6 +23,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 
@@ -54,6 +57,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 
@@ -90,6 +94,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 
@@ -126,6 +131,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 
@@ -162,6 +168,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 
@@ -198,6 +205,7 @@ updated: {{date}}
 sources: []
 tags: []
 aliases: []
+status: active
 ---
 ```
 

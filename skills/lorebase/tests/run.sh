@@ -408,6 +408,72 @@ assert_contains "X verify: aliased/anchored links + aliased index entry pass" "$
 if [ "$rc" -eq 0 ]; then echo ">> PASS: X verify exits 0"; else echo ">> FAIL: X verify should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
+echo "===== Y: verify enforces the closed status vocabulary ====="
+# Pages WITHOUT status pass everywhere (tests A/B above) — that is the
+# backward-compat guarantee. Here: a valid value passes, a typo fails.
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/old-take.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+status: superseded
+---
+> Superseded $TODAY → [[wiki/page-a]]
+# Old Take
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/old-take]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" old-take.md 2>&1); rc=$?
+assert_contains "Y verify: valid status passes" "$out" "0 failed"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: Y verify exits 0 on valid status"; else echo ">> FAIL: Y verify should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+cat > "$KB/wiki/typo-status.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+status: staled
+---
+# Typo Status
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/typo-status]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" typo-status.md 2>&1); rc=$?
+assert_contains "Y verify: unknown status flagged" "$out" "invalid status: staled"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: Y verify exits non-zero on bad status"; else echo ">> FAIL: Y should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+rm -rf "$KB"
+
+echo "===== Z: lint surfaces contested pages and status typos ====="
+KB=$(mktemp -d); mkkb "$KB"
+cat > "$KB/wiki/disputed.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+status: contested
+---
+# Disputed
+Related: [[wiki/page-a]].
+EOF
+printf '\nSee [[wiki/disputed]].\n' >> "$KB/wiki/page-a.md"
+printf -- '- [[wiki/disputed]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+assert_contains "Z lint: contested page surfaced" "$out" "Contested pages awaiting user resolution"
+assert_contains "Z lint: contested page named" "$out" "disputed.md"
+sed -i.bak 's/^status: contested$/status: resolved/' "$KB/wiki/disputed.md" && rm -f "$KB/wiki/disputed.md.bak"
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+assert_contains "Z lint: unknown status value warned" "$out" "Invalid status values"
+rm -rf "$KB"
+
 echo ""
 echo "===== RESULT: $FAILS failing assertion(s) ====="
 exit "$FAILS"

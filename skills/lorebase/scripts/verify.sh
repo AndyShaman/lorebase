@@ -249,6 +249,19 @@ for page in "${PAGES_TO_CHECK[@]}"; do
     fi
   done
 
+  # status is optional (absent = active) but its vocabulary is CLOSED — Query
+  # behaviour keys off it, so a typo ("staled") would silently change how the
+  # page ranks in answers. Extracted via `sed -n` (not grep): under
+  # `set -euo pipefail` a no-match grep exit(1) inside $() kills the script,
+  # and most pages legitimately have no status field.
+  sval=$(echo "$frontmatter" | sed -n "s/^status:[[:space:]]*//p" | head -1 | sed "s/[\"']//g" | awk '{print $1}')
+  if [ -n "$sval" ]; then
+    case "$sval" in
+      active|contested|superseded|stale) : ;;
+      *) fail "$rel — invalid status: $sval (allowed: active, contested, superseded, stale)" ;;
+    esac
+  fi
+
   # Check page has content after frontmatter (not just a stub)
   content_after_fm=""
   fm_closed=0
