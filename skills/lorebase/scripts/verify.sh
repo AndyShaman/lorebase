@@ -260,7 +260,12 @@ for page in "${PAGES_TO_CHECK[@]}"; do
   # page ranks in answers. Extracted via `sed -n` (not grep): under
   # `set -euo pipefail` a no-match grep exit(1) inside $() kills the script,
   # and most pages legitimately have no status field.
-  sval=$(echo "$frontmatter" | sed -n "s/^status:[[:space:]]*//p" | head -1 | sed "s/[\"']//g" | awk '{print $1}')
+  # Parsing: strip an inline YAML comment ("# ..."), then quotes, then trim —
+  # and validate the WHOLE remaining value, not its first word, so
+  # "superseded by X" cannot sneak through as "superseded".
+  # KEEP IN SYNC with the same parsing in lint.sh CHECK 8.
+  sval=$(echo "$frontmatter" | sed -n "s/^status:[[:space:]]*//p" | head -1 \
+         | sed -e 's/[[:space:]]*#.*$//' -e "s/[\"']//g" -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
   if [ -n "$sval" ]; then
     case "$sval" in
       active|contested|superseded|stale) : ;;

@@ -451,6 +451,40 @@ printf -- '- [[wiki/typo-status]]\n' >> "$KB/wiki/index.md"
 out=$(bash "$SCRIPTS/verify.sh" "$KB" typo-status.md 2>&1); rc=$?
 assert_contains "Y verify: unknown status flagged" "$out" "invalid status: staled"
 if [ "$rc" -ne 0 ]; then echo ">> PASS: Y verify exits non-zero on bad status"; else echo ">> FAIL: Y should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+cat > "$KB/wiki/multi-word.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+status: active extra
+---
+# Multi Word
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/multi-word]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" multi-word.md 2>&1); rc=$?
+assert_contains "Y verify: multi-word status flagged whole, not by first word" "$out" "invalid status: active extra"
+if [ "$rc" -ne 0 ]; then echo ">> PASS: Y verify exits non-zero on multi-word status"; else echo ">> FAIL: Y should exit non-zero (rc=$rc)"; FAILS=$((FAILS + 1)); fi
+cat > "$KB/wiki/commented.md" <<EOF
+---
+type: concept
+domain: test
+created: $TODAY
+updated: $TODAY
+sources: []
+tags: [t]
+status: active   # optional lifecycle
+---
+# Commented
+Related: [[wiki/page-a]].
+EOF
+printf -- '- [[wiki/commented]]\n' >> "$KB/wiki/index.md"
+out=$(bash "$SCRIPTS/verify.sh" "$KB" commented.md 2>&1); rc=$?
+assert_contains "Y verify: inline YAML comment on valid status passes" "$out" "0 failed"
+if [ "$rc" -eq 0 ]; then echo ">> PASS: Y verify exits 0 on commented status"; else echo ">> FAIL: Y verify should exit 0 (rc=$rc)"; FAILS=$((FAILS + 1)); fi
 rm -rf "$KB"
 
 echo "===== Z: lint surfaces contested pages and status typos ====="
@@ -476,6 +510,10 @@ assert_contains "Z lint: contested page named" "$out" "disputed.md"
 sed -i.bak 's/^status: contested$/status: resolved/' "$KB/wiki/disputed.md" && rm -f "$KB/wiki/disputed.md.bak"
 out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
 assert_contains "Z lint: unknown status value warned" "$out" "Invalid status values"
+sed -i.bak 's/^status: resolved$/status: contested # awaiting decision/' "$KB/wiki/disputed.md" && rm -f "$KB/wiki/disputed.md.bak"
+out=$(bash "$SCRIPTS/lint.sh" "$KB" 2>&1) || true
+assert_contains "Z lint: inline comment stripped, contested still surfaced" "$out" "Contested pages awaiting user resolution"
+assert_absent   "Z lint: commented status not misread as invalid" "$out" "Invalid status values"
 rm -rf "$KB"
 
 echo "===== AA: verify must run ALL checks even when a page misses fields ====="
@@ -483,15 +521,16 @@ echo "===== AA: verify must run ALL checks even when a page misses fields ====="
 # under set -euo pipefail when a field was absent — later checks (broken
 # links, index, log, JSON) were silently skipped and no summary was printed.
 KB=$(mktemp -d); mkkb "$KB"
+# The page misses list fields (sources/tags) AND a date field (updated) — the
+# two extraction code paths that used to die independently.
 cat > "$KB/wiki/half-broken.md" <<EOF
 ---
 type: concept
 domain: test
 created: $TODAY
-updated: $TODAY
 ---
 # Half Broken
-Missing sources/tags AND a broken link: [[wiki/does-not-exist]].
+Missing sources/tags/updated AND a broken link: [[wiki/does-not-exist]].
 EOF
 printf -- '- [[wiki/half-broken]]\n' >> "$KB/wiki/index.md"
 out=$(bash "$SCRIPTS/verify.sh" "$KB" half-broken.md 2>&1); rc=$?

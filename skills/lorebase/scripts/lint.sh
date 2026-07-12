@@ -437,8 +437,12 @@ for page in "${WIKI_PAGES[@]}"; do
       fi
       case "$fmline" in
         status:*)
+          # Strip inline YAML comment, then quotes, then trim — and keep the
+          # WHOLE value so "active extra" is caught as invalid, while
+          # "contested # awaiting decision" parses as contested.
+          # KEEP IN SYNC with the same parsing in verify.sh.
           sval="${fmline#status:}"
-          sval="$(printf '%s' "$sval" | sed "s/[\"' ]//g")"
+          sval="$(printf '%s' "$sval" | sed -e 's/[[:space:]]*#.*$//' -e "s/[\"']//g" -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
           break
           ;;
       esac
